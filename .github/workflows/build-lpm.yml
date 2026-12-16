@@ -1,0 +1,66 @@
+name: Build latest ClassiCube LPM package
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read latest stable ClassiCube release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "version=$(gh api repos/ClassiCube/ClassiCube/releases/latest --jq .tag_name)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out package repository
+        uses: actions/checkout@v4
+
+      - name: Check out latest ClassiCube source
+        uses: actions/checkout@v4
+        with:
+          repository: ClassiCube/ClassiCube
+          ref: ${{ steps.upstream.outputs.version }}
+          path: upstream
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential libx11-dev libxi-dev libgl1-mesa-dev libopenal-dev libcurl4-openssl-dev
+
+      - name: Compile ClassiCube
+        run: make -C upstream linux RELEASE=1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install LPM and assemble package source
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          git clone --depth 1 https://github.com/LFF-Linux/LFF-Linux-LPM.git lpm-source
+          python -m pip install ./lpm-source
+          mkdir package-source
+          cp lpm.toml package-source/lpm.toml
+          sed -i "s/^version = .*/version = \"$VERSION\"/" package-source/lpm.toml
+          cp upstream/ClassiCube package-source/ClassiCube
+          cp upstream/license.txt package-source/license.txt
+          cp upstream/credits.txt package-source/credits.txt
+          chmod 755 package-source/ClassiCube
+          lpm build package-source "$VERSION" --output build/packages
+
+      - name: Publish versioned LPM release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "build/packages/classicube-$VERSION.lpm" --clobber
+          else
+            gh release create "v$VERSION" "build/packages/classicube-$VERSION.lpm" --title "ClassiCube $VERSION" --notes "ClassiCube Linux package built from upstream release $VERSION."
+          fi

@@ -1,3 +1,0 @@
-installer=install.py
-installeddirpath=/opt/classicube
-installedfilepath=/usr/bin/classicube,/usr/share/pixmaps/classicube.png,/usr/share/applications/classicube.desktop

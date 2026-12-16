@@ -1,0 +1,15 @@
+[package]
+name = "classicube"
+version = "1.4.0"
+description = "ClassiCube multiplayer voxel game"
+
+[dependencies]
+apt = ["libopenal1", "libcurl4"]
+dnf = ["openal-soft", "libcurl"]
+yum = ["openal-soft", "libcurl"]
+pacman = ["openal", "curl"]
+zypper = ["libopenal1", "libcurl4"]
+apk = ["openal-soft", "curl"]
+
+[commands]
+classicube = ["payload/ClassiCube"]
