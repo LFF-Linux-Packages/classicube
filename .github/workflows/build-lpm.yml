@@ -2,6 +2,12 @@ name: Build latest ClassiCube LPM package
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "lpm.toml"
+      - ".github/workflows/build-lpm.yml"
   schedule:
     - cron: "23 5 * * 1"
 
@@ -62,5 +68,5 @@ jobs:
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release upload "v$VERSION" "build/packages/classicube-$VERSION.lpm" --clobber
           else
-            gh release create "v$VERSION" "build/packages/classicube-$VERSION.lpm" --title "ClassiCube $VERSION" --notes "ClassiCube Linux package built from upstream release $VERSION."
+            gh release create "v$VERSION" "build/packages/classicube-$VERSION.lpm" --title "ClassiCube $VERSION" --generate-notes
           fi
